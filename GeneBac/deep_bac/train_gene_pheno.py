@@ -90,13 +90,6 @@ def run(
     trainer = get_trainer(
         config, output_dir, resume_from_ckpt_path=resume_from_ckpt_path
     )
-    model = DeepBacGenePheno(config)
-
-    if gene_encoder_ckpt_path is not None:
-        logging.info("Loading gene encoder weights")
-        gene_encoder_sd = fetch_gene_encoder_weights(gene_encoder_ckpt_path)
-        model.gene_encoder.load_state_dict(gene_encoder_sd)
-
     if test:
         model = load_trained_pheno_model(
             ckpt_path=ckpt_path,
@@ -114,7 +107,19 @@ def run(
             dataloaders=data.test_dataloader,
         )
 
-    trainer.fit(model, data.train_dataloader, val_dataloaders=val_dataloader)
+    model = DeepBacGenePheno(config)
+
+    if gene_encoder_ckpt_path is not None:
+        logging.info("Loading gene encoder weights")
+        gene_encoder_sd = fetch_gene_encoder_weights(gene_encoder_ckpt_path)
+        model.gene_encoder.load_state_dict(gene_encoder_sd)
+
+    trainer.fit(
+        model, 
+        data.train_dataloader, 
+        val_dataloaders=val_dataloader,
+        ckpt_path=resume_from_ckpt_path
+    )
 
     if test_after_train:
         best_model = DeepBacGenePheno.load_from_checkpoint(

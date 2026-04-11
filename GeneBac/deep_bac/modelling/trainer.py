@@ -22,11 +22,11 @@ def get_trainer(
     if torch.cuda.is_available():
         devices = torch.cuda.device_count()
         accelerator = "gpu"
-        strategy = "ddp" if devices > 1 else None
+        strategy = "ddp" if devices > 1 else "auto"
     else:
-        devices = None
+        devices = "auto"
         accelerator = "cpu"
-        strategy = None
+        strategy = "auto"
 
     monitor_metric = (
         config.monitor_metric if config.monitor_metric else "val_loss"
@@ -68,8 +68,6 @@ def get_trainer(
         ],
         logger=TensorBoardLogger(output_dir),
         accumulate_grad_batches=config.accumulate_grad_batches,
-        resume_from_checkpoint=resume_from_ckpt_path,
-        move_metrics_to_cpu=True,
         plugins=[
             SLURMEnvironment(auto_requeue=True, requeue_signal=signal.SIGHUP)
         ],
